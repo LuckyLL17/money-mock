@@ -2,6 +2,7 @@ package repository
 
 import (
 	"errors"
+	"fmt"
 
 	"currency-generator/internal/model"
 
@@ -23,7 +24,10 @@ func NewUserRepo(db *gorm.DB) *UserRepo {
 
 // Create 创建用户记录
 func (r *UserRepo) Create(u *model.User) error {
-	return r.db.Create(u).Error
+	if err := r.db.Create(u).Error; err != nil {
+		return fmt.Errorf("写入用户失败: %v", err)
+	}
+	return nil
 }
 
 // FindByID 根据主键查询用户

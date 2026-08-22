@@ -30,7 +30,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	}
 	resp, err := h.svc.Register(&req)
 	if err != nil {
-		if errors.Is(err, service.ErrAccountExists) {
+		if err == service.ErrAccountExists {
 			Fail(c, http.StatusConflict, "用户名或邮箱已被注册")
 			return
 		}

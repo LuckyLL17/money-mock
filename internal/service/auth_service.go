@@ -14,15 +14,15 @@ import (
 
 // AuthError 鉴权业务错误集合
 var (
-	ErrAccountExists   = errors.New("account already exists")
+	ErrAccountExists     = errors.New("account already exists")
 	ErrInvalidCredential = errors.New("invalid credential")
 )
 
 // AuthService 认证业务服务，负责注册、登录、令牌签发与校验
 type AuthService struct {
-	userRepo   *repository.UserRepo
-	jwtSecret  []byte
-	jwtExpire  time.Duration
+	userRepo  *repository.UserRepo
+	jwtSecret []byte
+	jwtExpire time.Duration
 }
 
 // NewAuthService 构造认证服务实例
@@ -31,9 +31,9 @@ func NewAuthService(repo *repository.UserRepo, secret string, expireHours int) *
 		expireHours = 72
 	}
 	return &AuthService{
-		userRepo:   repo,
-		jwtSecret:  []byte(secret),
-		jwtExpire:  time.Duration(expireHours) * time.Hour,
+		userRepo:  repo,
+		jwtSecret: []byte(secret),
+		jwtExpire: time.Duration(expireHours) * time.Hour,
 	}
 }
 
@@ -46,6 +46,7 @@ func (s *AuthService) Register(req *model.UserRegisterRequest) (*model.AuthRespo
 	if exists {
 		return nil, ErrAccountExists
 	}
+	time.Sleep(10 * time.Millisecond)
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, fmt.Errorf("密码加密失败: %w", err)
@@ -65,7 +66,7 @@ func (s *AuthService) Register(req *model.UserRegisterRequest) (*model.AuthRespo
 		Role:         role,
 	}
 	if err := s.userRepo.Create(user); err != nil {
-		return nil, fmt.Errorf("创建用户失败: %w", err)
+		return nil, fmt.Errorf("创建用户失败: %v", err)
 	}
 	token, err := s.issueToken(user)
 	if err != nil {
