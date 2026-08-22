@@ -11,7 +11,8 @@ import (
 
 // Generator 货币体系生成引擎，根据文明风格产出整套体系数据
 type Generator struct {
-	rnd *rand.Rand
+	rnd          *rand.Rand
+	generationID uint64
 }
 
 // NewGenerator 构造生成器实例，使用独立随机源避免全局竞争
@@ -24,6 +25,7 @@ func NewGenerator(seed int64) *Generator {
 
 // Generate 生成完整的货币体系结构（不含 SystemID，由调用方回填）
 func (g *Generator) Generate(req *model.SystemGenerateRequest) *model.CurrencySystem {
+	generationID := g.nextGenerationID()
 	profile, ok := profiles[req.Civilization]
 	if !ok {
 		profile = profiles["medieval_fantasy"]
@@ -40,11 +42,13 @@ func (g *Generator) Generate(req *model.SystemGenerateRequest) *model.CurrencySy
 		count = 6
 	}
 	system := &model.CurrencySystem{
-		Civilization: req.Civilization,
-		BaseUnit:     profile.BaseUnitName,
-		Radix:        radix,
-		Description:  g.buildDescription(profile, radix),
-		LockedFields: req.LockedFields,
+		Civilization:    req.Civilization,
+		BaseUnit:        profile.BaseUnitName,
+		Radix:           radix,
+		GenerationID:    generationID,
+		GenerationLabel: fmt.Sprintf("generation-%d", generationID),
+		Description:     g.buildDescription(profile, radix),
+		LockedFields:    req.LockedFields,
 	}
 	if req.Name != "" {
 		system.Name = req.Name
@@ -64,9 +68,10 @@ func (g *Generator) Generate(req *model.SystemGenerateRequest) *model.CurrencySy
 
 // GenerateSection 仅重新生成指定部分，用于局部刷新
 func (g *Generator) GenerateSection(civilization, section string, radix int) (interface{}, error) {
+	generationID := g.nextGenerationID()
 	profile, ok := profiles[civilization]
 	if !ok {
-		return nil, fmt.Errorf("不支持的文明风格: %s", civilization)
+		return nil, fmt.Errorf("不支持的文明风格: %s（生成批次 %d）", civilization, generationID)
 	}
 	if radix < 2 {
 		radix = 10
@@ -92,6 +97,11 @@ func (g *Generator) GenerateSection(civilization, section string, radix int) (in
 	}
 }
 
+func (g *Generator) nextGenerationID() uint64 {
+	g.generationID++
+	return g.generationID
+}
+
 // genCurrencies 生成多层货币，按进位制反向构造面值
 func (g *Generator) genCurrencies(p civilizationProfile, radix, count int) []model.Currency {
 	out := make([]model.Currency, 0, count)
@@ -101,16 +111,16 @@ func (g *Generator) genCurrencies(p civilizationProfile, radix, count int) []mod
 		name := g.pickName(p, i, count)
 		diameter := fmt.Sprintf("%.1fcm", 1.8+g.rnd.Float64()*1.4)
 		c := model.Currency{
-			Name:        name,
-			Symbol:      g.pickSymbol(p, i),
-			Material:    material,
-			FaceValue:   face,
-			Diameter:    diameter,
-			Obverse:     pick(g.rnd, p.ObverseMotif),
-			Reverse:     pick(g.rnd, p.ReverseMotif),
-			Edge:        pick(g.rnd, p.EdgePattern),
-			AcceptedIn:  pick(g.rnd, p.AcceptedIn),
-			Sort:        i,
+			Name:       name,
+			Symbol:     g.pickSymbol(p, i),
+			Material:   material,
+			FaceValue:  face,
+			Diameter:   diameter,
+			Obverse:    pick(g.rnd, p.ObverseMotif),
+			Reverse:    pick(g.rnd, p.ReverseMotif),
+			Edge:       pick(g.rnd, p.EdgePattern),
+			AcceptedIn: pick(g.rnd, p.AcceptedIn),
+			Sort:       i,
 		}
 		out = append(out, c)
 		face *= radix

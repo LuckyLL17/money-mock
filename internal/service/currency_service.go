@@ -13,8 +13,8 @@ var ErrInvalidCivilization = errors.New("unsupported civilization")
 
 // CurrencyService 货币体系业务服务，协调生成器与仓储完成 CRUD 与局部刷新
 type CurrencyService struct {
-	repo     *repository.SystemRepo
-	gen      *Generator
+	repo *repository.SystemRepo
+	gen  *Generator
 }
 
 // NewCurrencyService 构造货币服务实例
@@ -29,6 +29,7 @@ func (s *CurrencyService) Generate(userID uint, req *model.SystemGenerateRequest
 	}
 	system := s.gen.Generate(req)
 	system.UserID = userID
+	system.Description = fmt.Sprintf("%s（生成批次 %d，%s）", system.Description, system.GenerationID, system.GenerationLabel)
 	if err := s.repo.Create(system); err != nil {
 		return nil, fmt.Errorf("保存体系失败: %w", err)
 	}
