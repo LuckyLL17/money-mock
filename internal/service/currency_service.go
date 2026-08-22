@@ -13,8 +13,8 @@ var ErrInvalidCivilization = errors.New("unsupported civilization")
 
 // CurrencyService 货币体系业务服务，协调生成器与仓储完成 CRUD 与局部刷新
 type CurrencyService struct {
-	repo     *repository.SystemRepo
-	gen      *Generator
+	repo *repository.SystemRepo
+	gen  *Generator
 }
 
 // NewCurrencyService 构造货币服务实例
@@ -89,6 +89,7 @@ func (s *CurrencyService) Regenerate(userID, systemID uint, req *model.Regenerat
 	if err != nil {
 		return nil, err
 	}
+	applied := make([]string, 0, len(req.Sections))
 	for _, section := range req.Sections {
 		if isLocked(system.LockedFields, section) {
 			continue // 锁定字段不重生成
@@ -103,53 +104,54 @@ func (s *CurrencyService) Regenerate(userID, systemID uint, req *model.Regenerat
 				v[i].SystemID = systemID
 			}
 			if err := s.repo.ReplaceSection(systemID, "currencies", v); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("已完成 %v 后重生成失败: %w", applied, err)
 			}
 		case []model.Product:
 			for i := range v {
 				v[i].SystemID = systemID
 			}
 			if err := s.repo.ReplaceSection(systemID, "products", v); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("已完成 %v 后重生成失败: %w", applied, err)
 			}
 		case []model.ServiceItem:
 			for i := range v {
 				v[i].SystemID = systemID
 			}
 			if err := s.repo.ReplaceSection(systemID, "services", v); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("已完成 %v 后重生成失败: %w", applied, err)
 			}
 		case []model.Wage:
 			for i := range v {
 				v[i].SystemID = systemID
 			}
 			if err := s.repo.ReplaceSection(systemID, "wages", v); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("已完成 %v 后重生成失败: %w", applied, err)
 			}
 		case []model.RealEstate:
 			for i := range v {
 				v[i].SystemID = systemID
 			}
 			if err := s.repo.ReplaceSection(systemID, "real_estate", v); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("已完成 %v 后重生成失败: %w", applied, err)
 			}
 		case []model.EconomicEvent:
 			for i := range v {
 				v[i].SystemID = systemID
 			}
 			if err := s.repo.ReplaceSection(systemID, "economic_events", v); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("已完成 %v 后重生成失败: %w", applied, err)
 			}
 		case []model.BlackMarketItem:
 			for i := range v {
 				v[i].SystemID = systemID
 			}
 			if err := s.repo.ReplaceSection(systemID, "black_market", v); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("已完成 %v 后重生成失败: %w", applied, err)
 			}
 		default:
 			return nil, fmt.Errorf("不支持的章节类型: %T", v)
 		}
+		applied = append(applied, section)
 	}
 	return s.repo.FindByID(systemID)
 }

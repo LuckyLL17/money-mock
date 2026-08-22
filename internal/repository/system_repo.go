@@ -84,44 +84,49 @@ func (r *SystemRepo) UpdateLockedFields(id uint, locked []string) error {
 
 // ReplaceSection 在事务中删除指定分类的关联数据并写入新数据
 func (r *SystemRepo) ReplaceSection(systemID uint, section string, items interface{}) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
-		switch section {
-		case "currencies":
-			if err := tx.Where("system_id = ?", systemID).Delete(&model.Currency{}).Error; err != nil {
-				return err
-			}
-		case "products":
-			if err := tx.Where("system_id = ?", systemID).Delete(&model.Product{}).Error; err != nil {
-				return err
-			}
-		case "services":
-			if err := tx.Where("system_id = ?", systemID).Delete(&model.ServiceItem{}).Error; err != nil {
-				return err
-			}
-		case "wages":
-			if err := tx.Where("system_id = ?", systemID).Delete(&model.Wage{}).Error; err != nil {
-				return err
-			}
-		case "real_estate":
-			if err := tx.Where("system_id = ?", systemID).Delete(&model.RealEstate{}).Error; err != nil {
-				return err
-			}
-		case "economic_events":
-			if err := tx.Where("system_id = ?", systemID).Delete(&model.EconomicEvent{}).Error; err != nil {
-				return err
-			}
-		case "black_market":
-			if err := tx.Where("system_id = ?", systemID).Delete(&model.BlackMarketItem{}).Error; err != nil {
-				return err
-			}
-		default:
-			return errors.New("unsupported section: " + section)
+	tx := r.db.Begin()
+	if tx.Error != nil {
+		return tx.Error
+	}
+	switch section {
+	case "currencies":
+		if err := tx.Where("system_id = ?", systemID).Delete(&model.Currency{}).Error; err != nil {
+			return err
 		}
-		if items != nil {
-			return tx.Create(items).Error
+	case "products":
+		if err := tx.Where("system_id = ?", systemID).Delete(&model.Product{}).Error; err != nil {
+			return err
 		}
-		return nil
-	})
+	case "services":
+		if err := tx.Where("system_id = ?", systemID).Delete(&model.ServiceItem{}).Error; err != nil {
+			return err
+		}
+	case "wages":
+		if err := tx.Where("system_id = ?", systemID).Delete(&model.Wage{}).Error; err != nil {
+			return err
+		}
+	case "real_estate":
+		if err := tx.Where("system_id = ?", systemID).Delete(&model.RealEstate{}).Error; err != nil {
+			return err
+		}
+	case "economic_events":
+		if err := tx.Where("system_id = ?", systemID).Delete(&model.EconomicEvent{}).Error; err != nil {
+			return err
+		}
+	case "black_market":
+		if err := tx.Where("system_id = ?", systemID).Delete(&model.BlackMarketItem{}).Error; err != nil {
+			return err
+		}
+	default:
+		return errors.New("unsupported section: " + section)
+	}
+	if err := tx.Commit().Error; err != nil {
+		return err
+	}
+	if items != nil {
+		return r.db.Create(items).Error
+	}
+	return nil
 }
 
 // Delete 软删除体系（级联关联表通过外键约束自动处理）

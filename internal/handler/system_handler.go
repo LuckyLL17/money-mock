@@ -138,6 +138,7 @@ func (h *SystemHandler) Regenerate(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数不合法: " + err.Error()})
 		return
 	}
+	req.Sections = append([]string(nil), req.Sections...)
 	system, err := h.svc.Regenerate(userIDFrom(c), uint(id), &req)
 	if err != nil {
 		if errors.Is(err, repository.ErrSystemNotFound) {
