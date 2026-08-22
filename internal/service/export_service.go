@@ -81,11 +81,43 @@ func (s *ExportService) exportTables(system *model.CurrencySystem) string {
 	return b.String()
 }
 
+// escapeHTML 转义不可信文本，使其在 HTML 上下文中作为纯文本安全呈现，
+// 不会改变页面结构或触发脚本执行。体系名称、描述以及请求携带的页眉/页脚/标题
+// 均为运行时数据，在生成可打印页面时统一经过此边界输出。
+func escapeHTML(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		switch r {
+		case '&':
+			b.WriteString("&amp;")
+		case '<':
+			b.WriteString("&lt;")
+		case '>':
+			b.WriteString("&gt;")
+		case '"':
+			b.WriteString("&quot;")
+		case '\'':
+			b.WriteString("&#39;")
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// esc 将字符串先经 escapeHTML 转义再写入缓冲区，供 HTML 模板片段统一调用
+func esc(b *strings.Builder, s string) {
+	b.WriteString(escapeHTML(s))
+}
+
 // exportPrintableHTML 输出适合打印的 HTML 页面，用户可在浏览器另存为 PDF
 func (s *ExportService) exportPrintableHTML(system *model.CurrencySystem) string {
 	var b strings.Builder
 	b.WriteString("<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">")
-	b.WriteString("<title>" + system.ExportTitle + " " + system.Name + "</title>")
+	b.WriteString("<title>")
+	esc(&b, system.ExportTitle+" "+system.Name)
+	b.WriteString("</title>")
 	b.WriteString("<style>")
 	b.WriteString("body{font-family:'Songti SC',serif;max-width:900px;margin:0 auto;padding:24px;color:#222}")
 	b.WriteString("h1{border-bottom:3px double #333;padding-bottom:8px}")
@@ -96,20 +128,28 @@ func (s *ExportService) exportPrintableHTML(system *model.CurrencySystem) string
 	b.WriteString("@media print{button{display:none}}")
 	b.WriteString("</style></head><body>")
 	b.WriteString("<button onclick=\"window.print()\">打印 / 另存为 PDF</button>")
-	b.WriteString("<header>" + system.ExportHeader + "</header>")
-	b.WriteString("<h1>" + system.Name + "</h1>")
-	b.WriteString("<div class=\"export-title\">" + system.ExportTitle + "</div>")
-	b.WriteString("<p>" + system.Description + "</p>")
+	b.WriteString("<header>")
+	esc(&b, system.ExportHeader)
+	b.WriteString("</header>")
+	b.WriteString("<h1>")
+	esc(&b, system.Name)
+	b.WriteString("</h1>")
+	b.WriteString("<div class=\"export-title\">")
+	esc(&b, system.ExportTitle)
+	b.WriteString("</div>")
+	b.WriteString("<p>")
+	esc(&b, system.Description)
+	b.WriteString("</p>")
 	b.WriteString("<h2>货币单位</h2>")
 	b.WriteString("<table><tr><th>名称</th><th>符号</th><th>材质</th><th>面值</th><th>直径</th><th>正面</th><th>背面</th><th>流通地</th></tr>")
 	for _, c := range system.Currencies {
 		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>",
-			c.Name, c.Symbol, c.Material, c.FaceValue, c.Diameter, c.Obverse, c.Reverse, c.AcceptedIn)
+			escapeHTML(c.Name), escapeHTML(c.Symbol), escapeHTML(c.Material), c.FaceValue, escapeHTML(c.Diameter), escapeHTML(c.Obverse), escapeHTML(c.Reverse), escapeHTML(c.AcceptedIn))
 	}
 	b.WriteString("</table>")
 	b.WriteString("<h2>兑换关系</h2><table><tr><th>来源</th><th>目标</th><th>比例</th><th>说明</th></tr>")
 	for _, r := range system.ExchangeRates {
-		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>", r.FromUnit, r.ToUnit, r.Rate, r.Note)
+		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>", escapeHTML(r.FromUnit), escapeHTML(r.ToUnit), escapeHTML(r.Rate), escapeHTML(r.Note))
 	}
 	b.WriteString("</table>")
 	b.WriteString("<h2>商品价格</h2>")
@@ -118,26 +158,30 @@ func (s *ExportService) exportPrintableHTML(system *model.CurrencySystem) string
 	writeServiceTable(&b, system.Services, system.BaseUnit)
 	b.WriteString("<h2>工资水平</h2><table><tr><th>职业</th><th>月薪</th><th>包含</th></tr>")
 	for _, w := range system.Wages {
-		fmt.Fprintf(&b, "<tr><td>%s</td><td>%d %s</td><td>%s</td></tr>", w.Occupation, w.Monthly, system.BaseUnit, w.Includes)
+		fmt.Fprintf(&b, "<tr><td>%s</td><td>%d %s</td><td>%s</td></tr>", escapeHTML(w.Occupation), w.Monthly, escapeHTML(system.BaseUnit), escapeHTML(w.Includes))
 	}
 	b.WriteString("</table>")
 	b.WriteString("<h2>土地房产</h2><table><tr><th>类型</th><th>位置</th><th>面积</th><th>价格</th></tr>")
 	for _, r := range system.RealEstate {
-		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%d %s</td></tr>", r.Type, r.Location, r.Area, r.Price, system.BaseUnit)
+		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%d %s</td></tr>", escapeHTML(r.Type), escapeHTML(r.Location), escapeHTML(r.Area), r.Price, escapeHTML(system.BaseUnit))
 	}
 	b.WriteString("</table>")
 	b.WriteString("<h2>经济情景</h2><table><tr><th>类型</th><th>事件</th><th>幅度</th><th>持续</th><th>影响</th></tr>")
 	for _, e := range system.EconomicEvents {
-		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>", e.Type, e.Name, e.Magnitude, e.Duration, e.Impact)
+		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>", escapeHTML(e.Type), escapeHTML(e.Name), escapeHTML(e.Magnitude), escapeHTML(e.Duration), escapeHTML(e.Impact))
 	}
 	b.WriteString("</table>")
 	b.WriteString("<h2>黑市价格</h2><table><tr><th>类别</th><th>名称</th><th>风险</th><th>价格</th></tr>")
 	for _, bm := range system.BlackMarket {
-		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%d %s</td></tr>", bm.Category, bm.Name, bm.RiskLevel, bm.Price, system.BaseUnit)
+		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%d %s</td></tr>", escapeHTML(bm.Category), escapeHTML(bm.Name), escapeHTML(bm.RiskLevel), bm.Price, escapeHTML(system.BaseUnit))
 	}
 	b.WriteString("</table>")
-	b.WriteString("<footer>" + system.ExportFooter + "</footer>")
-	b.WriteString("<div class=\"export-footer\">" + system.ExportFooter + "</div>")
+	b.WriteString("<footer>")
+	esc(&b, system.ExportFooter)
+	b.WriteString("</footer>")
+	b.WriteString("<div class=\"export-footer\">")
+	esc(&b, system.ExportFooter)
+	b.WriteString("</div>")
 	b.WriteString("</body></html>")
 	return b.String()
 }
@@ -174,13 +218,13 @@ func groupServices(b *strings.Builder, ss []model.ServiceItem) {
 func writeProductTable(b *strings.Builder, ps []model.Product, unit string) {
 	cats := orderedCategories(ps)
 	for _, cat := range cats {
-		fmt.Fprintf(b, "<h3>%s</h3><table><tr><th>商品</th><th>价格(%s)</th><th>单位</th><th>地区</th><th>品质</th></tr>", cat, unit)
+		fmt.Fprintf(b, "<h3>%s</h3><table><tr><th>商品</th><th>价格(%s)</th><th>单位</th><th>地区</th><th>品质</th></tr>", escapeHTML(cat), escapeHTML(unit))
 		for _, p := range ps {
 			if p.Category != cat {
 				continue
 			}
 			fmt.Fprintf(b, "<tr><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>",
-				p.Name, p.Price, p.Unit, p.Region, p.Quality)
+				escapeHTML(p.Name), p.Price, escapeHTML(p.Unit), escapeHTML(p.Region), escapeHTML(p.Quality))
 		}
 		b.WriteString("</table>")
 	}
@@ -190,13 +234,13 @@ func writeProductTable(b *strings.Builder, ps []model.Product, unit string) {
 func writeServiceTable(b *strings.Builder, ss []model.ServiceItem, unit string) {
 	cats := orderedServiceCategories(ss)
 	for _, cat := range cats {
-		fmt.Fprintf(b, "<h3>%s</h3><table><tr><th>服务</th><th>价格(%s)</th><th>单位</th><th>地区</th></tr>", cat, unit)
+		fmt.Fprintf(b, "<h3>%s</h3><table><tr><th>服务</th><th>价格(%s)</th><th>单位</th><th>地区</th></tr>", escapeHTML(cat), escapeHTML(unit))
 		for _, s2 := range ss {
 			if s2.Category != cat {
 				continue
 			}
 			fmt.Fprintf(b, "<tr><td>%s</td><td>%d</td><td>%s</td><td>%s</td></tr>",
-				s2.Name, s2.Price, s2.Unit, s2.Region)
+				escapeHTML(s2.Name), s2.Price, escapeHTML(s2.Unit), escapeHTML(s2.Region))
 		}
 		b.WriteString("</table>")
 	}
