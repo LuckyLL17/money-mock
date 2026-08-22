@@ -85,7 +85,7 @@ func (s *ExportService) exportTables(system *model.CurrencySystem) string {
 func (s *ExportService) exportPrintableHTML(system *model.CurrencySystem) string {
 	var b strings.Builder
 	b.WriteString("<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">")
-	b.WriteString("<title>" + system.Name + "</title>")
+	b.WriteString("<title>" + system.ExportTitle + " " + system.Name + "</title>")
 	b.WriteString("<style>")
 	b.WriteString("body{font-family:'Songti SC',serif;max-width:900px;margin:0 auto;padding:24px;color:#222}")
 	b.WriteString("h1{border-bottom:3px double #333;padding-bottom:8px}")
@@ -96,7 +96,9 @@ func (s *ExportService) exportPrintableHTML(system *model.CurrencySystem) string
 	b.WriteString("@media print{button{display:none}}")
 	b.WriteString("</style></head><body>")
 	b.WriteString("<button onclick=\"window.print()\">打印 / 另存为 PDF</button>")
+	b.WriteString("<header>" + system.ExportHeader + "</header>")
 	b.WriteString("<h1>" + system.Name + "</h1>")
+	b.WriteString("<div class=\"export-title\">" + system.ExportTitle + "</div>")
 	b.WriteString("<p>" + system.Description + "</p>")
 	b.WriteString("<h2>货币单位</h2>")
 	b.WriteString("<table><tr><th>名称</th><th>符号</th><th>材质</th><th>面值</th><th>直径</th><th>正面</th><th>背面</th><th>流通地</th></tr>")
@@ -134,6 +136,8 @@ func (s *ExportService) exportPrintableHTML(system *model.CurrencySystem) string
 		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%d %s</td></tr>", bm.Category, bm.Name, bm.RiskLevel, bm.Price, system.BaseUnit)
 	}
 	b.WriteString("</table>")
+	b.WriteString("<footer>" + system.ExportFooter + "</footer>")
+	b.WriteString("<div class=\"export-footer\">" + system.ExportFooter + "</div>")
 	b.WriteString("</body></html>")
 	return b.String()
 }

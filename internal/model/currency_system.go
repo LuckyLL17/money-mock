@@ -8,24 +8,27 @@ import (
 
 // CurrencySystem 货币体系主表，记录文明风格、进位制等宏观信息
 type CurrencySystem struct {
-	ID             uint           `gorm:"primaryKey" json:"id"`
-	UserID         uint           `gorm:"index;not null" json:"user_id"`
-	Name           string         `gorm:"size:120;not null" json:"name"`
-	Civilization   string         `gorm:"size:40;not null" json:"civilization"`
-	BaseUnit       string         `gorm:"size:40;not null" json:"base_unit"`
-	Radix          int            `gorm:"not null" json:"radix"`
-	Description    string         `gorm:"type:text" json:"description"`
-	LockedFields    []string       `gorm:"type:text;serializer:json" json:"locked_fields"`
-	CreatedAt      time.Time      `json:"created_at"`
-	UpdatedAt      time.Time      `json:"updated_at"`
-	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
-	Currencies     []Currency     `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"currencies"`
-	ExchangeRates  []ExchangeRate `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"exchange_rates"`
-	Products       []Product      `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"products"`
-	Services       []ServiceItem  `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"services"`
-	Wages          []Wage         `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"wages"`
-	RealEstate     []RealEstate   `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"real_estate"`
-	EconomicEvents []EconomicEvent `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"economic_events"`
+	ID             uint              `gorm:"primaryKey" json:"id"`
+	UserID         uint              `gorm:"index;not null" json:"user_id"`
+	Name           string            `gorm:"size:120;not null" json:"name"`
+	Civilization   string            `gorm:"size:40;not null" json:"civilization"`
+	BaseUnit       string            `gorm:"size:40;not null" json:"base_unit"`
+	Radix          int               `gorm:"not null" json:"radix"`
+	Description    string            `gorm:"type:text" json:"description"`
+	ExportFooter   string            `gorm:"type:text" json:"export_footer"`
+	ExportHeader   string            `gorm:"type:text" json:"export_header"`
+	ExportTitle    string            `gorm:"type:text" json:"export_title"`
+	LockedFields   []string          `gorm:"type:text;serializer:json" json:"locked_fields"`
+	CreatedAt      time.Time         `json:"created_at"`
+	UpdatedAt      time.Time         `json:"updated_at"`
+	DeletedAt      gorm.DeletedAt    `gorm:"index" json:"-"`
+	Currencies     []Currency        `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"currencies"`
+	ExchangeRates  []ExchangeRate    `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"exchange_rates"`
+	Products       []Product         `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"products"`
+	Services       []ServiceItem     `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"services"`
+	Wages          []Wage            `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"wages"`
+	RealEstate     []RealEstate      `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"real_estate"`
+	EconomicEvents []EconomicEvent   `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"economic_events"`
 	BlackMarket    []BlackMarketItem `gorm:"foreignKey:SystemID;constraint:OnDelete:CASCADE" json:"black_market"`
 }
 
@@ -47,70 +50,70 @@ type Currency struct {
 
 // ExchangeRate 货币间兑换关系
 type ExchangeRate struct {
-	ID         uint   `gorm:"primaryKey" json:"id"`
-	SystemID   uint   `gorm:"index;not null" json:"system_id"`
-	FromUnit   string `gorm:"size:40;not null" json:"from_unit"`
-	ToUnit     string `gorm:"size:40;not null" json:"to_unit"`
-	Rate       string `gorm:"size:40;not null" json:"rate"`
-	Note       string `gorm:"size:120" json:"note"`
+	ID       uint   `gorm:"primaryKey" json:"id"`
+	SystemID uint   `gorm:"index;not null" json:"system_id"`
+	FromUnit string `gorm:"size:40;not null" json:"from_unit"`
+	ToUnit   string `gorm:"size:40;not null" json:"to_unit"`
+	Rate     string `gorm:"size:40;not null" json:"rate"`
+	Note     string `gorm:"size:120" json:"note"`
 }
 
 // Product 商品价格记录
 type Product struct {
-	ID        uint   `gorm:"primaryKey" json:"id"`
-	SystemID  uint   `gorm:"index;not null" json:"system_id"`
-	Category  string `gorm:"size:40;not null" json:"category"`
-	Name      string `gorm:"size:80;not null" json:"name"`
-	Price     int    `gorm:"not null" json:"price"`
-	Unit      string `gorm:"size:20" json:"unit"`
-	Region    string `gorm:"size:40" json:"region"`
-	Quality   string `gorm:"size:40" json:"quality"`
-	Note      string `gorm:"size:120" json:"note"`
+	ID       uint   `gorm:"primaryKey" json:"id"`
+	SystemID uint   `gorm:"index;not null" json:"system_id"`
+	Category string `gorm:"size:40;not null" json:"category"`
+	Name     string `gorm:"size:80;not null" json:"name"`
+	Price    int    `gorm:"not null" json:"price"`
+	Unit     string `gorm:"size:20" json:"unit"`
+	Region   string `gorm:"size:40" json:"region"`
+	Quality  string `gorm:"size:40" json:"quality"`
+	Note     string `gorm:"size:120" json:"note"`
 }
 
 // ServiceItem 服务价格记录
 type ServiceItem struct {
-	ID        uint   `gorm:"primaryKey" json:"id"`
-	SystemID  uint   `gorm:"index;not null" json:"system_id"`
-	Category  string `gorm:"size:40;not null" json:"category"`
-	Name      string `gorm:"size:80;not null" json:"name"`
-	Price     int    `gorm:"not null" json:"price"`
-	Unit      string `gorm:"size:20" json:"unit"`
-	Region    string `gorm:"size:40" json:"region"`
-	Note      string `gorm:"size:120" json:"note"`
+	ID       uint   `gorm:"primaryKey" json:"id"`
+	SystemID uint   `gorm:"index;not null" json:"system_id"`
+	Category string `gorm:"size:40;not null" json:"category"`
+	Name     string `gorm:"size:80;not null" json:"name"`
+	Price    int    `gorm:"not null" json:"price"`
+	Unit     string `gorm:"size:20" json:"unit"`
+	Region   string `gorm:"size:40" json:"region"`
+	Note     string `gorm:"size:120" json:"note"`
 }
 
 // Wage 工资水平记录
 type Wage struct {
-	ID        uint   `gorm:"primaryKey" json:"id"`
-	SystemID  uint   `gorm:"index;not null" json:"system_id"`
+	ID         uint   `gorm:"primaryKey" json:"id"`
+	SystemID   uint   `gorm:"index;not null" json:"system_id"`
 	Occupation string `gorm:"size:60;not null" json:"occupation"`
-	Monthly   int    `gorm:"not null" json:"monthly"`
-	Includes  string `gorm:"size:60" json:"includes"`
-	Note      string `gorm:"size:120" json:"note"`
+	Monthly    int    `gorm:"not null" json:"monthly"`
+	Includes   string `gorm:"size:60" json:"includes"`
+	Note       string `gorm:"size:120" json:"note"`
 }
 
 // RealEstate 土地与房产价格记录
 type RealEstate struct {
-	ID        uint   `gorm:"primaryKey" json:"id"`
-	SystemID  uint   `gorm:"index;not null" json:"system_id"`
-	Type      string `gorm:"size:40;not null" json:"type"`
-	Location  string `gorm:"size:40;not null" json:"location"`
-	Price     int    `gorm:"not null" json:"price"`
-	Area      string `gorm:"size:40" json:"area"`
-	Note      string `gorm:"size:120" json:"note"`
+	ID       uint   `gorm:"primaryKey" json:"id"`
+	SystemID uint   `gorm:"index;not null" json:"system_id"`
+	Type     string `gorm:"size:40;not null" json:"type"`
+	Location string `gorm:"size:40;not null" json:"location"`
+	Price    int    `gorm:"not null" json:"price"`
+	Area     string `gorm:"size:40" json:"area"`
+	Note     string `gorm:"size:120" json:"note"`
 }
 
 // EconomicEvent 经济情景事件
 type EconomicEvent struct {
-	ID         uint   `gorm:"primaryKey" json:"id"`
-	SystemID   uint   `gorm:"index;not null" json:"system_id"`
-	Type       string `gorm:"size:40;not null" json:"type"`
-	Name       string `gorm:"size:80;not null" json:"name"`
-	Cause      string `gorm:"size:200" json:"cause"`
-	Magnitude  string `gorm:"size:20" json:"magnitude"`
-	Duration   string `gorm:"size:40" json:"duration"`
-	Impact     string `gorm:"type:text" json:"impact"`
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	SystemID  uint   `gorm:"index;not null" json:"system_id"`
+	Type      string `gorm:"size:40;not null" json:"type"`
+	Name      string `gorm:"size:80;not null" json:"name"`
+	Cause     string `gorm:"size:200" json:"cause"`
+	Magnitude string `gorm:"size:20" json:"magnitude"`
+	Duration  string `gorm:"size:40" json:"duration"`
+	Impact    string `gorm:"type:text" json:"impact"`
 }
 
 // BlackMarketItem 黑市商品价格记录

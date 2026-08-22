@@ -15,8 +15,8 @@ import (
 
 // ExportHandler 导出 HTTP 处理器，对接导出物价表与货币兑换表路由
 type ExportHandler struct {
-	sysSvc  *service.CurrencyService
-	expSvc  *service.ExportService
+	sysSvc *service.CurrencyService
+	expSvc *service.ExportService
 }
 
 // NewExportHandler 构造导出处理器实例
@@ -47,6 +47,9 @@ func (h *ExportHandler) Export(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询失败: " + err.Error()})
 		return
 	}
+	system.ExportFooter = c.Query("footer")
+	system.ExportHeader = c.Query("header")
+	system.ExportTitle = c.Query("title")
 	filename, content, err := h.expSvc.Export(system, format)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "导出失败: " + err.Error()})
@@ -85,6 +88,9 @@ func (h *ExportHandler) PreviewTable(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询失败: " + err.Error()})
 		return
 	}
+	system.ExportFooter = c.Query("footer")
+	system.ExportHeader = c.Query("header")
+	system.ExportTitle = c.Query("title")
 	_, content, _ := h.expSvc.Export(system, model.ExportTable)
 	c.Header("Content-Type", "text/plain; charset=utf-8")
 	c.String(http.StatusOK, content)
@@ -107,6 +113,9 @@ func (h *ExportHandler) PreviewHTML(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "查询失败: " + err.Error()})
 		return
 	}
+	system.ExportFooter = c.Query("footer")
+	system.ExportHeader = c.Query("header")
+	system.ExportTitle = c.Query("title")
 	_, content, _ := h.expSvc.Export(system, model.ExportPDF)
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	c.String(http.StatusOK, content)
