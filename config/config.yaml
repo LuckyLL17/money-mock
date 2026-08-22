@@ -1,0 +1,24 @@
+app:
+  name: "虚构货币与物价体系生成器"
+  port: 8080
+  env: "development"
+  jwt_secret: "currency-mock-secret-key-2024"
+  jwt_expire: 72  # 小时
+
+database:
+  driver: "sqlite"
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "postgres"
+  dbname: "currency_mock"
+  sqlite_path: "./currency_mock.db"
+
+log:
+  level: "info"
+  encoding: "json"
+  output: "./logs/app.log"
+
+generator:
+  default_civilization: "medieval_fantasy"
+  random_seed: 0
