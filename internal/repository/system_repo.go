@@ -124,9 +124,44 @@ func (r *SystemRepo) ReplaceSection(systemID uint, section string, items interfa
 	})
 }
 
-// Delete 软删除体系（级联关联表通过外键约束自动处理）
+// Delete 硬删除体系及其全部关联数据。
+//
+// 生命周期契约：体系被删除后，其货币、兑换关系、商品、服务、工资、房产、经济
+// 事件、黑市条目必须同步消失，不得作为孤立记录残留于库中——否则会在后续生成
+// 同 ID 体系时被误读为新体系数据，或在外部复用数据库时污染查询结果。
+//
+// 本方法在单一事务内按 system_id 清除所有子表再删除主表，提交即整体生效，任一
+// 子表失败则整体回滚，绝不留下"主表已删、子表残留"的半删除状态。这是可靠的
+// 持久化方案：删除完成后立即保证无残留，无需在查询层做过滤补偿。
+//
+// 三层防线协同：本方法为应用层显式级联（主防线）；模型 constraint:OnDelete:CASCADE
+// 声明契约；bootstrap 以 _foreign_keys=on 连接并在 AutoMigrate 落库 ON DELETE
+// CASCADE 约束作为 DB 层兜底。应用层显式删除不依赖外键是否启用，因此即便未来
+// 外键被关闭或迁移到不强制外键的驱动，删除仍正确无残留。
 func (r *SystemRepo) Delete(id uint) error {
-	return r.db.Unscoped().Delete(&model.CurrencySystem{}, id).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		// 先删除全部子表，再删除主表。子表优先删除可避免主表被删后子表清理
+		// 失败导致更难恢复的半删除状态。
+		childModels := []interface{}{
+			&model.Currency{},
+			&model.ExchangeRate{},
+			&model.Product{},
+			&model.ServiceItem{},
+			&model.Wage{},
+			&model.RealEstate{},
+			&model.EconomicEvent{},
+			&model.BlackMarketItem{},
+		}
+		for _, m := range childModels {
+			if err := tx.Where("system_id = ?", id).Delete(m).Error; err != nil {
+				return err
+			}
+		}
+		// 主表使用 Unscoped 硬删除，与子表保持一致的永久删除语义，
+		// 避免 GORM 软删除（DeletedAt）下主表被标记删除但物理残留、
+		// 而子表因无软删除字段保持物理存在的语义错配。
+		return tx.Unscoped().Delete(&model.CurrencySystem{}, id).Error
+	})
 }
 
 // EnsureOwner 校验体系归属用户，避免越权操作

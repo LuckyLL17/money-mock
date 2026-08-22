@@ -38,12 +38,18 @@ func InitLogger(cfg *config.Config) (*zap.Logger, error) {
 	return zcfg.Build()
 }
 
-// InitDB 初始化数据库连接并执行模型自动迁移
+// InitDB 初始化数据库连接并执行模型自动迁移。
+//
+// 生命周期契约：外键在连接层启用（_foreign_keys=on），配合模型声明的
+// constraint:OnDelete:CASCADE，AutoMigrate 将把级联约束落库为 ON DELETE CASCADE，
+// 作为删除体系的数据库层防线。应用层 SystemRepo.Delete 仍显式级联删除子表，
+// 二者共同保证删除后无关联残留，而非仅在查询层过滤。原 _foreign_keys=off 会
+// 使任何外键约束形同虚设，是导致删除主表后子表残留的根因之一。
 func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	var dialector gorm.Dialector
 	switch cfg.Database.Driver {
 	case "sqlite":
-		dialector = sqlite.Open(cfg.Database.SQLitePath + "?_foreign_keys=off")
+		dialector = sqlite.Open(cfg.Database.SQLitePath + "?_foreign_keys=on")
 	default:
 		return nil, fmt.Errorf("不支持的驱动: %s", cfg.Database.Driver)
 	}

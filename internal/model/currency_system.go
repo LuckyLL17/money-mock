@@ -19,14 +19,18 @@ type CurrencySystem struct {
 	CreatedAt      time.Time         `json:"created_at"`
 	UpdatedAt      time.Time         `json:"updated_at"`
 	DeletedAt      gorm.DeletedAt    `gorm:"index" json:"-"`
-	Currencies     []Currency        `gorm:"foreignKey:SystemID" json:"currencies"`
-	ExchangeRates  []ExchangeRate    `gorm:"foreignKey:SystemID" json:"exchange_rates"`
-	Products       []Product         `gorm:"foreignKey:SystemID" json:"products"`
-	Services       []ServiceItem     `gorm:"foreignKey:SystemID" json:"services"`
-	Wages          []Wage            `gorm:"foreignKey:SystemID" json:"wages"`
-	RealEstate     []RealEstate      `gorm:"foreignKey:SystemID" json:"real_estate"`
-	EconomicEvents []EconomicEvent   `gorm:"foreignKey:SystemID" json:"economic_events"`
-	BlackMarket    []BlackMarketItem `gorm:"foreignKey:SystemID" json:"black_market"`
+	// 关联表统一以 SystemID 引用主表 ID。constraint:OnDelete:CASCADE 声明生命周期
+	// 契约：体系被删除时关联记录一并级联删除，杜绝孤立残留。该约束需在启用外键
+	// 的连接下由 AutoMigrate 落库为 ON DELETE CASCADE；删除本身仍由仓储层显式事务
+	// 兜底（见 SystemRepo.Delete），约束为数据库层第二道防线。
+	Currencies     []Currency        `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"currencies"`
+	ExchangeRates  []ExchangeRate    `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"exchange_rates"`
+	Products       []Product         `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"products"`
+	Services       []ServiceItem     `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"services"`
+	Wages          []Wage            `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"wages"`
+	RealEstate     []RealEstate      `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"real_estate"`
+	EconomicEvents []EconomicEvent   `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"economic_events"`
+	BlackMarket    []BlackMarketItem `gorm:"foreignKey:SystemID;references:ID;constraint:OnDelete:CASCADE" json:"black_market"`
 }
 
 // Currency 单个货币单位定义
