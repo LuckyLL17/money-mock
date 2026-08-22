@@ -43,7 +43,7 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	var dialector gorm.Dialector
 	switch cfg.Database.Driver {
 	case "sqlite":
-		dialector = sqlite.Open(cfg.Database.SQLitePath)
+		dialector = sqlite.Open(cfg.Database.SQLitePath + "?_foreign_keys=off")
 	default:
 		return nil, fmt.Errorf("不支持的驱动: %s", cfg.Database.Driver)
 	}

@@ -126,7 +126,7 @@ func (r *SystemRepo) ReplaceSection(systemID uint, section string, items interfa
 
 // Delete 软删除体系（级联关联表通过外键约束自动处理）
 func (r *SystemRepo) Delete(id uint) error {
-	return r.db.Delete(&model.CurrencySystem{}, id).Error
+	return r.db.Unscoped().Delete(&model.CurrencySystem{}, id).Error
 }
 
 // EnsureOwner 校验体系归属用户，避免越权操作
