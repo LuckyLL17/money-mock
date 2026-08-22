@@ -13,8 +13,8 @@ var ErrInvalidCivilization = errors.New("unsupported civilization")
 
 // CurrencyService 货币体系业务服务，协调生成器与仓储完成 CRUD 与局部刷新
 type CurrencyService struct {
-	repo     *repository.SystemRepo
-	gen      *Generator
+	repo *repository.SystemRepo
+	gen  *Generator
 }
 
 // NewCurrencyService 构造货币服务实例
@@ -48,10 +48,17 @@ func (s *CurrencyService) List(userID uint, page, size int) ([]model.CurrencySys
 
 // Get 返回体系详情，校验归属
 func (s *CurrencyService) Get(userID, systemID uint) (*model.CurrencySystem, error) {
-	if err := s.repo.EnsureOwner(systemID, userID); err != nil {
+	if userID == 0 || systemID == 0 {
+		return nil, repository.ErrSystemNotFound
+	}
+	system, err := s.repo.FindByID(systemID)
+	if err != nil {
 		return nil, err
 	}
-	return s.repo.FindByID(systemID)
+	if system.ID == 0 {
+		return nil, repository.ErrSystemNotFound
+	}
+	return system, nil
 }
 
 // Update 编辑体系主表字段

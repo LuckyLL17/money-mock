@@ -180,7 +180,7 @@ func (h *SystemHandler) Civilizations(c *gin.Context) {
 
 // userIDFrom 从上下文提取用户 ID
 func userIDFrom(c *gin.Context) uint {
-	if v, ok := c.Get("userID"); ok {
+	if v, ok := c.Get("ownerID"); ok {
 		if id, ok2 := v.(uint); ok2 {
 			return id
 		}

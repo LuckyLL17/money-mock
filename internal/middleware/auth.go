@@ -27,7 +27,7 @@ func Auth(authSvc *service.AuthService) gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "令牌无效或已过期"})
 			return
 		}
-		c.Set("userID", userID)
+		c.Set("ownerID", userID)
 		c.Set("role", role)
 		c.Next()
 	}
