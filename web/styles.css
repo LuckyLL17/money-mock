@@ -1,0 +1,124 @@
+/* 虚构货币与物价体系生成器 — 自定义样式补充 */
+/* Tailwind CDN 提供原子类，本文件仅补充少量语义化样式与打印优化 */
+
+:root {
+    --color-primary: #d97706;
+    --color-ink: #292524;
+    --color-paper: #fafaf9;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Songti SC", "Noto Serif SC", "PingFang SC", system-ui, sans-serif;
+}
+
+/* 长描述截断，列表卡片中保持一行视觉整洁 */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 表格在窄屏下允许横向滚动 */
+table {
+    border-collapse: collapse;
+}
+
+tbody tr:nth-child(even) {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+tbody tr:hover {
+    background: rgba(217, 119, 6, 0.08);
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #d6d3d1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a29e;
+}
+
+/* 顶部导航 z-index 与阴影 */
+header {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* 表单聚焦反馈 */
+input:focus,
+select:focus {
+    transition: box-shadow 0.15s ease;
+}
+
+/* 按钮 hover 过渡 */
+button {
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* 体系卡片悬停微抬 */
+#systemList > div {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#systemList > div:hover {
+    transform: translateY(-2px);
+}
+
+/* 打印样式：隐藏导航与操作按钮，仅保留可读内容 */
+@media print {
+    header,
+    .exportBtn,
+    #deleteBtn,
+    #navBar,
+    #regenChecks,
+    #regenBtn {
+        display: none !important;
+    }
+
+    body {
+        background: #fff;
+    }
+
+    main {
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+
+    table {
+        font-size: 11px;
+    }
+
+    h2,
+    h3 {
+        page-break-after: avoid;
+    }
+
+    section {
+        page-break-inside: avoid;
+    }
+}
+
+/* 黑市风险等级配色 */
+.text-rose-600 {
+    color: #e11d48;
+}
+
+/* 响应式微调 */
+@media (max-width: 640px) {
+    #detailView .flex {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
