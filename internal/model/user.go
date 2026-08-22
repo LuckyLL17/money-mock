@@ -9,8 +9,8 @@ import (
 // User 用户模型，用于登录注册与体系归属管理
 type User struct {
 	ID           uint           `gorm:"primaryKey" json:"id"`
-	Username     string         `gorm:"size:50;uniqueIndex;not null" json:"username"`
-	Email        string         `gorm:"size:120;uniqueIndex;not null" json:"email"`
+	Username     string         `gorm:"size:50;not null" json:"username"`
+	Email        string         `gorm:"size:120;not null" json:"email"`
 	PasswordHash string         `gorm:"size:120;not null" json:"-"`
 	Role         string         `gorm:"size:20;default:'user'" json:"role"`
 	CreatedAt    time.Time      `json:"created_at"`

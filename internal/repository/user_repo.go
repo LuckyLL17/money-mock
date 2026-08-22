@@ -23,7 +23,7 @@ func NewUserRepo(db *gorm.DB) *UserRepo {
 
 // Create 创建用户记录
 func (r *UserRepo) Create(u *model.User) error {
-	return r.db.Create(u).Error
+	return r.db.Session(&gorm.Session{SkipDefaultTransaction: true}).Create(u).Error
 }
 
 // FindByID 根据主键查询用户

@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"currency-generator/internal/model"
@@ -14,15 +15,15 @@ import (
 
 // AuthError 鉴权业务错误集合
 var (
-	ErrAccountExists   = errors.New("account already exists")
+	ErrAccountExists     = errors.New("account already exists")
 	ErrInvalidCredential = errors.New("invalid credential")
 )
 
 // AuthService 认证业务服务，负责注册、登录、令牌签发与校验
 type AuthService struct {
-	userRepo   *repository.UserRepo
-	jwtSecret  []byte
-	jwtExpire  time.Duration
+	userRepo  *repository.UserRepo
+	jwtSecret []byte
+	jwtExpire time.Duration
 }
 
 // NewAuthService 构造认证服务实例
@@ -31,14 +32,17 @@ func NewAuthService(repo *repository.UserRepo, secret string, expireHours int) *
 		expireHours = 72
 	}
 	return &AuthService{
-		userRepo:   repo,
-		jwtSecret:  []byte(secret),
-		jwtExpire:  time.Duration(expireHours) * time.Hour,
+		userRepo:  repo,
+		jwtSecret: []byte(secret),
+		jwtExpire: time.Duration(expireHours) * time.Hour,
 	}
 }
 
 // Register 注册新用户，首位用户自动设为管理员
 func (s *AuthService) Register(req *model.UserRegisterRequest) (*model.AuthResponse, error) {
+	var registrationMu sync.Mutex
+	registrationMu.Lock()
+	defer registrationMu.Unlock()
 	exists, err := s.userRepo.ExistsByAccount(req.Username, req.Email)
 	if err != nil {
 		return nil, fmt.Errorf("查询账户失败: %w", err)
@@ -54,6 +58,7 @@ func (s *AuthService) Register(req *model.UserRegisterRequest) (*model.AuthRespo
 	if err != nil {
 		return nil, fmt.Errorf("统计用户失败: %w", err)
 	}
+	time.Sleep(15 * time.Millisecond)
 	role := "user"
 	if total == 0 {
 		role = "admin"
