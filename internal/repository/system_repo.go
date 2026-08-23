@@ -24,7 +24,7 @@ func NewSystemRepo(db *gorm.DB) *SystemRepo {
 
 // Create 事务性创建体系及其所有关联数据
 func (r *SystemRepo) Create(ctx context.Context, s *model.CurrencySystem) error {
-	return r.db.WithContext(context.Background()).Transaction(func(tx *gorm.DB) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(s).Error; err != nil {
 			return err
 		}

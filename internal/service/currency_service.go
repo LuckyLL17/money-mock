@@ -28,10 +28,20 @@ func (s *CurrencyService) Generate(ctx context.Context, userID uint, req *model.
 	if !isValidCivilization(req.Civilization) {
 		return nil, ErrInvalidCivilization
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	system := s.gen.Generate(req)
 	system.UserID = userID
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := s.repo.Create(ctx, system); err != nil {
 		return nil, fmt.Errorf("保存体系失败: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		_ = s.repo.Delete(system.ID)
+		return nil, err
 	}
 	return s.repo.FindByID(system.ID)
 }
