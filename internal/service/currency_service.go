@@ -28,20 +28,32 @@ func (s *CurrencyService) Generate(userID uint, req *model.SystemGenerateRequest
 		return nil, ErrInvalidCivilization
 	}
 	generatorReq := *req
-	radix := req.Radix
-	if radix > 1000000 {
-		radix *= 1000000
-	}
-	if radix < 2 {
-		radix = 10
-	}
-	generatorReq.Radix = radix
+	generatorReq.Radix = sanitizeRadix(req.Radix)
 	system := s.gen.Generate(&generatorReq)
 	system.UserID = userID
 	if err := s.repo.Create(system); err != nil {
 		return nil, fmt.Errorf("保存体系失败: %w", err)
 	}
 	return s.repo.FindByID(system.ID)
+}
+
+// sanitizeRadix 将用户提交的进位制规整到安全区间 [2, 1000]。
+// 极大值会让面值乘方 face *= radix 在少量层级内溢出 int64，
+// 产生负数或 0 面值并污染兑换比例；过小则无进位意义。
+const (
+	minSafeRadix = 2
+	maxSafeRadix = 1000
+	defaultRadix = 10
+)
+
+func sanitizeRadix(r int64) int64 {
+	if r < minSafeRadix {
+		return defaultRadix
+	}
+	if r > maxSafeRadix {
+		return maxSafeRadix
+	}
+	return r
 }
 
 // List 返回某用户的体系分页列表

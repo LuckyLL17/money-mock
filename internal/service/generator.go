@@ -2,11 +2,20 @@ package service
 
 import (
 	"fmt"
+	"math"
 	"math/rand"
 	"strings"
 	"time"
 
 	"currency-generator/internal/model"
+)
+
+// 生成器全局安全边界。用户可提交任意 radix，
+// 但超过下列上限时按上限规整，避免 face*=radix 在多层累乘中溢出 int64。
+const (
+	genMinRadix     = 2
+	genMaxRadix     = 1000
+	genDefaultRadix = 10
 )
 
 // Generator 货币体系生成引擎，根据文明风格产出整套体系数据
@@ -28,10 +37,7 @@ func (g *Generator) Generate(req *model.SystemGenerateRequest) *model.CurrencySy
 	if !ok {
 		profile = profiles["medieval_fantasy"]
 	}
-	radix := int(req.Radix)
-	if radix < 2 {
-		radix = 10
-	}
+	radix := clampRadix(int(req.Radix))
 	count := req.CurrencyCount
 	if count < 3 {
 		count = 3 + g.rnd.Intn(4) // 3-6 种
@@ -68,9 +74,7 @@ func (g *Generator) GenerateSection(civilization, section string, radix int) (in
 	if !ok {
 		return nil, fmt.Errorf("不支持的文明风格: %s", civilization)
 	}
-	if radix < 2 {
-		radix = 10
-	}
+	radix = clampRadix(radix)
 	switch section {
 	case "currencies":
 		currencies := g.genCurrencies(profile, radix, 3+g.rnd.Intn(4))
@@ -91,6 +95,22 @@ func (g *Generator) GenerateSection(civilization, section string, radix int) (in
 		return nil, fmt.Errorf("不支持的章节: %s", section)
 	}
 }
+
+// clampRadix 将进位制规整到安全区间。
+// 即便调用方未在 service 层做边界校验，生成器自身也防止极端值导致面值溢出。
+func clampRadix(r int) int {
+	if r < genMinRadix {
+		return genDefaultRadix
+	}
+	if r > genMaxRadix {
+		return genMaxRadix
+	}
+	return r
+}
+
+// maxFaceValue 单枚货币面值的上限，超过即截断并跳过后续乘方。
+// int64 上限约为 9.2e18，这里保守设为 1e15 防止后续乘法/兑换比例放大溢出。
+const maxFaceValue = 1_000_000_000_000_000
 
 // genCurrencies 生成多层货币，按进位制反向构造面值
 func (g *Generator) genCurrencies(p civilizationProfile, radix, count int) []model.Currency {
@@ -113,7 +133,11 @@ func (g *Generator) genCurrencies(p civilizationProfile, radix, count int) []mod
 			Sort:       i,
 		}
 		out = append(out, c)
-		face *= radix
+		if face > 0 && face <= maxFaceValue/radix {
+			face *= radix
+		} else {
+			face = maxFaceValue
+		}
 	}
 	// 反转使最高面值在前
 	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
@@ -160,7 +184,14 @@ func (g *Generator) genExchangeRates(p civilizationProfile, cs []model.Currency)
 	for i := 0; i < len(cs); i++ {
 		for j := i + 1; j < len(cs); j++ {
 			lo, hi := cs[j], cs[i]
+			// 防御：低面值非正数时跳过，避免除零或负比例污染结果
+			if lo.FaceValue <= 0 {
+				continue
+			}
 			rate := hi.FaceValue / lo.FaceValue
+			if rate <= 0 {
+				rate = 1
+			}
 			out = append(out, model.ExchangeRate{
 				FromUnit: hi.Name,
 				ToUnit:   lo.Name,
@@ -259,8 +290,9 @@ func (g *Generator) genEvents(p civilizationProfile, radix int) []model.Economic
 func (g *Generator) genBlackMarket(p civilizationProfile, radix int) []model.BlackMarketItem {
 	out := make([]model.BlackMarketItem, 0, len(p.BlackMarketLib))
 	for _, t := range p.BlackMarketLib {
-		// 黑市价格上浮 1.5-3 倍
-		price := jitter(g.rnd, int(float64(t.Base)*(1.5+g.rnd.Float64()*1.5)))
+		// 黑市价格上浮 1.5-3 倍，使用 math.Round 避免截断误差
+		scaled := math.Round(float64(t.Base) * (1.5 + g.rnd.Float64()*1.5))
+		price := jitter(g.rnd, int(scaled))
 		out = append(out, model.BlackMarketItem{
 			Category:  t.Category,
 			Name:      t.Name,
@@ -338,17 +370,18 @@ func pick(r *rand.Rand, s []string) string {
 	return s[r.Intn(len(s))]
 }
 
-// jitter 在基准价上下浮动 10%
+// jitter 在基准价上下浮动 10%。负数或零基准价统一回退为 1，
+// 避免异常输入产生负价格污染下游物价表。
 func jitter(r *rand.Rand, base int) int {
 	if base <= 0 {
-		return base
+		return 1
 	}
 	delta := float64(base) * 0.1
 	v := float64(base) + (r.Float64()*2-1)*delta
 	if v < 1 {
 		v = 1
 	}
-	return int(v)
+	return int(math.Round(v))
 }
 
 // randomCode 生成指定长度的数字编码
