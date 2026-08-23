@@ -15,9 +15,11 @@ type RegenerateRequest struct {
 }
 
 // SystemUpdateRequest 编辑体系请求
+// 使用指针以区分「未提交」与「清空」：nil 表示请求未携带该字段，保持原值不变；
+// 非 nil（含空字符串）表示显式提交，按提交值写入。
 type SystemUpdateRequest struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
+	Name        *string `json:"name"`
+	Description *string `json:"description"`
 }
 
 // ExportFormat 导出格式枚举

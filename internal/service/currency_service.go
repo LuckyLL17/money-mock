@@ -55,6 +55,7 @@ func (s *CurrencyService) Get(userID, systemID uint) (*model.CurrencySystem, err
 }
 
 // Update 编辑体系主表字段
+// 仅写入请求中显式提交的字段，未提交字段保持原值；两者同时提交时即完整编辑。
 func (s *CurrencyService) Update(userID, systemID uint, req *model.SystemUpdateRequest) error {
 	if err := s.repo.EnsureOwner(systemID, userID); err != nil {
 		return err
@@ -63,8 +64,12 @@ func (s *CurrencyService) Update(userID, systemID uint, req *model.SystemUpdateR
 	if err != nil {
 		return err
 	}
-	system.Name = req.Name
-	system.Description = req.Description
+	if req.Name != nil {
+		system.Name = *req.Name
+	}
+	if req.Description != nil {
+		system.Description = *req.Description
+	}
 	return s.repo.Update(system)
 }
 
